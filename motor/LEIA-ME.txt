@@ -1,0 +1,2 @@
+Esta pasta recebe o Stockfish para navegador.
+Rode baixar_bibliotecas.bat para baixar os arquivos.

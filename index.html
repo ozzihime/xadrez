@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e2b">
+<title>Xadrez Web v1.5</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23769656'/%3E%3Ctext x='50' y='78' font-size='80' text-anchor='middle' fill='white'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Xadrez Web <small>v1.5</small></h1></header>
+<main class="app">
+  <section class="left">
+    <div id="status" class="status">Carregando o motor...</div>
+    <div id="capTop" class="cap"></div>
+    <div id="boardwrap" class="boardwrap">
+      <div id="board" class="board" role="grid" aria-label="Tabuleiro"></div>
+      <svg id="arrows" class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+      <div id="promo" class="promo" hidden></div>
+    </div>
+    <div id="capBot" class="cap"></div>
+    <div id="ameacas" class="ameacas" hidden></div>
+    <div class="botoes">
+      <button id="bHint" disabled>Melhor jogada</button>
+      <button id="bUndo" disabled>Desfazer</button>
+      <button id="bRedo" disabled>Retornar</button>
+      <button id="bThreat" aria-pressed="false">Ameaças (A)</button>
+      <button id="bExplain" disabled>Explicar meu último lance</button>
+      <button id="bNewW">Novo (brancas)</button>
+      <button id="bNewB">Novo (pretas)</button>
+    </div>
+  </section>
+  <section class="right">
+    <div class="card">
+      <h2>Explicação</h2>
+      <label class="chk"><span>Explicar cada lance meu automaticamente</span> <input id="autoExplain" type="checkbox"></label>
+      <label class="chk sub"><span>Incluir também os lances do Stockfish</span> <input id="explainEngine" type="checkbox"></label>
+      <div id="expl" class="expl" aria-live="polite"><div class="t-info">As explicações dos lances aparecem aqui.</div></div>
+    </div>
+    <div class="card">
+      <h2>Melhor jogada</h2>
+      <div class="linha2">
+        <label>Análise
+          <select id="hintSecs"><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option></select>
+        </label>
+        <label>Linhas
+          <select id="hintLines"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        </label>
+      </div>
+      <pre id="hintText" class="texto">Na sua vez, toque em "Melhor jogada" para ver a sugestão do Stockfish (seta laranja no tabuleiro).</pre>
+    </div>
+    <div class="card">
+      <h2>Lances</h2>
+      <div id="moves" class="moves"></div>
+    </div>
+    <div class="card">
+      <h2>Stockfish</h2>
+      <label id="lvlRow">Nível: <b id="lvlVal">8</b> <input id="level" type="range" min="0" max="20" value="8"></label>
+      <label id="eloRow" hidden>Elo: <b id="eloVal">1500</b> <input id="elo" type="range" min="1320" max="3190" step="10" value="1500"></label>
+      <label class="chk"><span>Usar Elo do motor (opcional)</span> <input id="useElo" type="checkbox"></label>
+      <label>Tempo por jogada
+        <select id="movetime">
+          <option value="300">0,3 s</option><option value="500">0,5 s</option>
+          <option value="1000" selected>1 s</option><option value="2000">2 s</option><option value="4000">4 s</option>
+        </select>
+      </label>
+    </div>
+    <div class="card">
+      <details id="detMotor">
+        <summary>Detalhes do motor</summary>
+        <pre id="motorInfo" class="texto"></pre>
+      </details>
+    </div>
+  </section>
+</main>
+<script src="regras.js"></script>
+<script src="explicador.js"></script>
+<script src="motor.js"></script>
+<script src="motor/config.js" onerror="window.MOTOR_JS=null"></script>
+<script src="app.js"></script>
+</body>
+</html>
