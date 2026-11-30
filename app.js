@@ -1,4 +1,4 @@
-/* Xadrez Web v1.5: jogo contra o Stockfish, "Melhor jogada", explicações, ameaças e capturas. */
+/* Xadrez Web v1.6: jogo contra o Stockfish, "Melhor jogada", explicações, ameaças e capturas. */
 (function () {
   'use strict';
   const { Chess, pvToSan, firstPromotion } = Regras;
@@ -54,13 +54,14 @@
     const chk = game.inCheck() ? game.b.indexOf(game.turn === 'w' ? 'K' : 'k') : -1;
     const am = ameacasVisiveis() ? E.calcAmeacas(game, human) : null;
     const perigo = new Set(am ? am.perigos.map(a => a.alvo) : []), chance = new Set(am ? am.chances.map(a => a.alvo) : []);
+    const atencao = new Set(am ? am.atencao.map(a => a.alvo) : []);
     for (let i = 0; i < 64; i++) {
       const sq = sqAt(i), p = game.b[sq], el = cells[i];
       let cls = 'sq ' + ((((sq >> 3) + (sq & 7)) & 1) ? 'l' : 'd');
       if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls += ' last';
       if (sq === selected) cls += ' sel';
       if (sq === chk) cls += ' chk';
-      if (perigo.has(sq)) cls += ' perigo'; else if (chance.has(sq)) cls += ' chance';
+      if (perigo.has(sq)) cls += ' perigo'; else if (atencao.has(sq)) cls += ' atencao'; else if (chance.has(sq)) cls += ' chance';
       if (targets.has(sq)) cls += ' alvo' + (p || targets.get(sq).ep ? ' cap' : '');
       el.className = cls;
       let h = '';
@@ -70,6 +71,7 @@
       el.innerHTML = h;
     }
     const setas = [];
+    if (am) am.atencao.forEach(a => setas.push({ from: a.atac, to: a.alvo, cor: '#f9a825', larg: 0.07 }));
     if (am) am.perigos.forEach(a => setas.push({ from: a.atac, to: a.alvo, cor: '#e53935', larg: 0.1 }));
     if (hintArrow) setas.push({ from: hintArrow.from, to: hintArrow.to, cor: '#ff8a00', larg: 0.14 });
     drawArrows(setas);

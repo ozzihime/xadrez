@@ -198,43 +198,87 @@
     return linhas;
   }
 
-  // ---- ameaças: peças sem proteção ou atacadas por peça de menor valor ----
+  // ---- ameaças ----
+  // Ganho líquido (em pontos) de quem ATACA ao iniciar as capturas em 'sq', com as duas partes capturando
+  // sempre com a peça de menor valor e podendo parar quando não compensa. Considera peças atrás de outras
+  // (raio-x). Não considera cravadas nem xeques.
+  function see(board, sq, by) {
+    const b = board.clone();
+    const menor = c => {
+      let best = -1, bv = 1e9;
+      for (const s of b.attackersOf(sq, c)) { const v = VALORES[tipo(b.b[s])]; if (v < bv) { bv = v; best = s; } }
+      return best;
+    };
+    let atk = menor(by);
+    if (atk < 0 || !b.b[sq]) return 0;
+    const gain = [VALORES[tipo(b.b[sq])]];
+    let noSq = VALORES[tipo(b.b[atk])], lado = by, d = 0;
+    b.b[atk] = '';
+    for (;;) {
+      lado = opp(lado);
+      const prox = menor(lado);
+      if (prox < 0) break;
+      d++;
+      gain[d] = noSq - gain[d - 1];
+      noSq = VALORES[tipo(b.b[prox])];
+      b.b[prox] = '';
+    }
+    while (d > 0) { gain[d - 1] = -Math.max(-gain[d - 1], gain[d]); d--; }
+    return gain[0];
+  }
+
+  const porValor = (board, lista) => lista.slice().sort((a, b) => VALORES[tipo(board.b[a])] - VALORES[tipo(board.b[b])] || a - b);
+
+  // perigos: suas peças que perdem material | atencao: atacadas mas protegidas (a troca não compensa ao atacante)
+  // chances: peças do adversário que você ganharia material
   function calcAmeacas(board, humano) {
-    const perigos = [], chances = [];
+    const perigos = [], atencao = [], chances = [];
     for (let sq = 0; sq < 64; sq++) {
       const p = board.b[sq];
       if (!p || tipo(p) === 'k') continue;
       const dono = corDe(p), atacantes = board.attackersOf(sq, opp(dono));
       if (!atacantes.length) continue;
       const defensores = board.attackersOf(sq, dono);
-      const menor = atacantes.slice().sort((a, b) => VALORES[tipo(board.b[a])] - VALORES[tipo(board.b[b])] || a - b)[0];
-      if (!defensores.length || VALORES[tipo(board.b[menor])] < VALORES[tipo(p)]) {
-        (dono === humano ? perigos : chances).push({ atac: menor, alvo: sq, pt: tipo(p), defendida: defensores.length > 0 });
-      }
+      const net = see(board, sq, opp(dono));
+      const item = {
+        atac: porValor(board, atacantes)[0], alvo: sq, pt: tipo(p), net,
+        defendida: defensores.length > 0, defensor: defensores.length ? porValor(board, defensores)[0] : -1,
+        nAtac: atacantes.length, nDef: defensores.length,
+      };
+      if (net > 0) (dono === humano ? perigos : chances).push(item);
+      else if (dono === humano) atencao.push(item);
     }
-    return { perigos, chances };
+    return { perigos, atencao, chances };
   }
 
+  const pts = n => n + (n === 1 ? ' ponto' : ' pontos');
+
   function linhasAmeacas(board, humano, legenda = true) {
-    const { perigos, chances } = calcAmeacas(board, humano);
+    const { perigos, atencao, chances } = calcAmeacas(board, humano);
     const linhas = [['titulo', 'Ameaças na posição atual']];
     if (board.inCheck() && board.turn === humano) linhas.push(['erro', 'Seu rei está em xeque!']);
     for (const a of perigos) {
       const apt = tipo(board.b[a.atac]);
       linhas.push(['erro', '• ' + cap1(det(a.pt)) + ' em ' + sqName(a.alvo) + ' está ameaçad' + ART[a.pt] + ' ' + pelo(apt) + ' em ' + sqName(a.atac) +
-        (a.defendida ? '; a troca custaria material.' : ' e sem proteção.')]);
+        (a.defendida ? '; mesmo protegid' + ART[a.pt] + ', a troca custaria cerca de ' + pts(a.net) + '.' : ' e sem proteção.')]);
     }
-    if (!perigos.length) linhas.push(['otimo', 'Nenhuma peça sua está em perigo imediato.']);
+    if (!perigos.length) linhas.push(['otimo', 'Nenhuma peça sua perde material agora.']);
+    for (const a of atencao) {
+      const apt = tipo(board.b[a.atac]), dpt = tipo(board.b[a.defensor]);
+      linhas.push(['imprecisao', '• ' + cap1(det(a.pt)) + ' em ' + sqName(a.alvo) + ' é atacad' + ART[a.pt] + ' ' + pelo(apt) + ' em ' + sqName(a.atac) +
+        ', mas está protegid' + ART[a.pt] + ' ' + pelo(dpt) + ' em ' + sqName(a.defensor) +
+        (a.net < 0 ? ': o atacante perderia material na troca.' : ': a troca seria igual.')]);
+    }
     for (const a of chances) {
       const apt = tipo(board.b[a.atac]);
       linhas.push(['normal', '• Você ameaça ' + det(a.pt) + ' do adversário em ' + sqName(a.alvo) + ' com ' + det(apt) + ' em ' + sqName(a.atac) +
-        (a.defendida ? ', que vale mais que o atacante.' : ' (sem proteção).')]);
+        (a.defendida ? ', ganhando cerca de ' + pts(a.net) + ' na troca.' : ' (sem proteção).')]);
     }
-    if (legenda) linhas.push(['info', 'Vermelho: suas peças em perigo. Roxo: peças do adversário que você ameaça. Não detecta ameaças de mate; use "Melhor jogada" para uma análise completa.']);
+    if (legenda) linhas.push(['info', 'Vermelho: peça sua que perde material. Amarelo: atacada, mas protegida. Roxo: peça do adversário que você ameaça. Não detecta ameaças de mate nem cravadas.']);
     return linhas;
   }
 
-  const api = { VALORES, MATE, motivos, explicaLance, calcAmeacas, linhasAmeacas, fmt, vantagem, classifica };
+  const api = { VALORES, MATE, motivos, explicaLance, calcAmeacas, linhasAmeacas, see, fmt, vantagem, classifica };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Explicador = api;
 })(typeof self !== 'undefined' ? self : globalThis);

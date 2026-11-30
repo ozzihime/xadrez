@@ -85,3 +85,5 @@ button[aria-pressed=true] { background: #2f6f3a; border-color: #4caf50; }
 
 label.sub { padding-left: 18px; font-size: .92rem; }
 label.sub.off { opacity: .5; }
+
+.sq.atencao { box-shadow: inset 0 0 0 calc(var(--sq) * .07) #f9a825; }
